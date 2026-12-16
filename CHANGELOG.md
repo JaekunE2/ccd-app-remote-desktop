@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.0.3
+- **Fix: the 🖥 원격 데스크톱 view did not render and connect did nothing.** Two UI bugs: (1) `viewRemoteDesktop()` returned an HTML string and read host data from `window.state` (never populated), but hub plugin views must set `#view` themselves and fetch their own data — it now `await api('/api/plugins/remote-desktop')` and writes `#view`; (2) `rdPost` called `api(path, body)`, but the hub's front-end `api(path, opts)` reads the body from `opts.body`, so POST actions sent no body — it now calls `api(path, { method: 'POST', body })`. Verified end to end in a real browser: view renders, host lists, 연결 opens the tunnel and launches mstsc.
+
 ## v1.0.2
 - **Critical fix:** `cli.js` ended with `return run();`, so it executed at *require* time. Because the hub loads every plugin's `cli.js` on every `ccd` invocation, this hijacked almost all commands (`ccd read`, `send`, `gpu run`, …) — they printed the `ccd rdp` usage and exited. It now returns the command map (`{ commands: { rdp: run } }`) without running anything at load.
 - `plugin.json` now declares `"commands": ["rdp"]`, so `ccd rdp …` is inside the plugin's namespace (otherwise the hub refuses it as out-of-namespace).

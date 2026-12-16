@@ -16,12 +16,13 @@
 })();
 
 let rdTimer = null;
+let rdCache = { hosts: [], status: {}, settings: {} };
 
-function rdData() { return (window.state && state['remote-desktop']) || { hosts: [], status: {}, settings: {} }; }
+function rdData() { return rdCache; }
 function rdEsc(s) { return String(s ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c])); }
 
 async function rdPost(path, body) {
-  try { const r = await api(path, body); if (r && r.error) { toast(r.error, 4500); return null; } return r; }
+  try { const r = await api(path, { method: 'POST', body }); if (r && r.error) { toast(r.error, 4500); return null; } return r; }
   catch (e) { toast(String(e && e.message || e), 4500); return null; }
 }
 
@@ -55,8 +56,14 @@ function rdAfterRender() {
   rdTimer = setInterval(() => { if (document.getElementById('rdView') && window.select) select({ kind: 'remote-desktop' }); else if (rdTimer) { clearInterval(rdTimer); rdTimer = null; } }, 5000);
 }
 
-function viewRemoteDesktop() {
-  const d = rdData();
+async function viewRemoteDesktop() {
+  const v = document.getElementById('view');
+  if (!v) return;
+  if (!document.getElementById('rdView')) v.innerHTML = '<div class="muted" style="padding:20px">불러오는 중…</div>';
+  let d;
+  try { d = await api('/api/plugins/remote-desktop'); if (d && d.error) throw new Error(d.error); }
+  catch (e) { v.innerHTML = `<div class="err" style="padding:16px">⚠ 호스트 목록을 불러오지 못했습니다: ${rdEsc((e && e.message) || e)}</div>`; return; }
+  rdCache = { hosts: d.hosts || [], status: d.status || {}, settings: d.settings || {} };
   const notWin = (d.settings && d.settings.platform) && d.settings.platform !== 'win32';
   const hosts = d.hosts.map((h) => {
     const s = (d.status && d.status[h.id]) || {};
@@ -70,9 +77,7 @@ function viewRemoteDesktop() {
     </div>`;
   }).join('') || '<div class="muted">아직 등록된 호스트가 없습니다.</div>';
 
-  setTimeout(rdAfterRender, 0);
-
-  return `<div id="rdView">
+  v.innerHTML = `<div id="rdView">
     <h2>🖥 원격 데스크톱</h2>
     <div class="muted">SSH로 닿는 Windows PC에 RDP를 터널링해 원격제어합니다. <b>연결</b>을 누르면 SSH 터널(<code>ssh -N -L</code>)을 열고 ${notWin ? '연결 주소를 표시합니다' : 'mstsc를 실행합니다'}. SSH 접속은 이 PC의 ssh 설정·키(예: <code>Host myhost</code> 별칭, ProxyJump 포함)를 그대로 쓰며, 외부에 열리는 포트는 없습니다.</div>
     ${notWin ? '<div class="muted">⚠ 이 PC는 Windows가 아니라 mstsc를 자동 실행하지 않습니다 — 연결 후 표시되는 <code>127.0.0.1:포트</code>로 RDP 클라이언트에서 접속하세요.</div>' : ''}
@@ -89,6 +94,7 @@ function viewRemoteDesktop() {
     </div>
     <div class="muted">RDP 대상은 SSH 접속 지점 기준입니다. 원격 PC 자신의 RDP면 <code>localhost:3389</code>(기본값)이고, 같은 망의 다른 PC면 RDP 호스트를 그 PC 주소로 지정하세요.</div>
   </div>`;
+  rdAfterRender();
 }
 
 HubPlugins.register({
