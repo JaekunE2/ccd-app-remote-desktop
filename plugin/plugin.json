@@ -5,6 +5,9 @@
   "apiVersion": 1,
   "server": "server.js",
   "cli": "cli.js",
+  "commands": [
+    "rdp"
+  ],
   "scripts": [
     "ui.js"
   ],

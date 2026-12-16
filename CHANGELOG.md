@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.2
+- **Critical fix:** `cli.js` ended with `return run();`, so it executed at *require* time. Because the hub loads every plugin's `cli.js` on every `ccd` invocation, this hijacked almost all commands (`ccd read`, `send`, `gpu run`, …) — they printed the `ccd rdp` usage and exited. It now returns the command map (`{ commands: { rdp: run } }`) without running anything at load.
+- `plugin.json` now declares `"commands": ["rdp"]`, so `ccd rdp …` is inside the plugin's namespace (otherwise the hub refuses it as out-of-namespace).
+
 ## v1.0.1
 - Fix: POST actions (add / connect / disconnect / remove) always failed with a "required field" error. The hub passes the request body as a lazy `body(req)` reader function, but the handler treated it as an already-parsed object, so no fields arrived. It now awaits the reader (and still accepts a plain object, for tests). Verified end to end: add → connect (tunnel + mstsc) → disconnect.
 - The 🖥 원격 데스크톱 sidebar view is the primary interface. (The bundled `ccd rdp` CLI only takes effect for hubs that expose installed-app CLIs.)

@@ -50,5 +50,7 @@ module.exports = function cli(ctx) {
 
     die('ccd rdp ls | add --ssh <alias|user@host> | rm <id> | connect <id> | disconnect <id> | status');
   }
-  return run();
+  // Return the command map; do NOT call run() here. The hub requires this module for EVERY ccd
+  // invocation, so executing run() at load time hijacked every command (read/send/gpu run …).
+  return { commands: { rdp: run } };
 };
