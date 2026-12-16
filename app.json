@@ -1,0 +1,58 @@
+{
+  "id": "remote-desktop",
+  "name": "Remote Desktop (SSH)",
+  "version": "1.0.0",
+  "description": "Remote-control a Windows PC from the hub with one click — RDP tunneled over SSH, no UDP and no public relay. Register a host by its SSH alias or user@host (the same ssh config/keys this PC already uses, ProxyJump included), press 연결, and the hub opens an `ssh -N -L <localPort>:<rdpHost>:<rdpPort>` tunnel, waits for the local port, and launches mstsc against 127.0.0.1. The RDP traffic rides the existing SSH connection, so it works through strict networks that block UDP and third-party remote-desktop relays. Host entries stay on this PC; nothing is exposed to the internet, and this app never manages SSH keys.",
+  "usage": "1. Make sure this PC can already `ssh <host>` the target (an ssh alias in ~/.ssh/config, ProxyJump and keys as needed), and that RDP is enabled on the target (fDenyTSConnections=0, an account with a password).\n2. Install this app and restart the hub: a 🖥 원격 데스크톱 entry appears in the sidebar.\n3. In 🖥 원격 데스크톱 press 호스트 추가 — enter the SSH host (alias or user@host), optionally a label, RDP host (default localhost), RDP port (3389) and RDP username.\n4. Press 연결: the hub opens the SSH tunnel, waits for 127.0.0.1:<port>, and launches mstsc. Press 끊기 to close the tunnel.\n5. Or from a shell: `ccd rdp add --ssh <alias|user@host> [--user <rdpUser>]`, then `ccd rdp connect <id>` / `ccd rdp disconnect <id>` / `ccd rdp ls`.",
+  "purpose": "Give the hub a one-click remote-desktop button for any Windows PC reachable over SSH, by tunneling RDP through the existing SSH connection — usable from locked-down networks where UDP and third-party remote-desktop services are blocked, without opening any port to the internet or handling credentials.",
+  "requires": {
+    "ccd": ">=1.0.0"
+  },
+  "type": "command",
+  "store": {
+    "tagline": "SSH 터널로 윈도우 PC를 허브에서 원클릭 원격제어 — UDP·공개중계 없이 RDP",
+    "category": "연동·서버",
+    "icon": "icon.svg",
+    "screenshots": []
+  },
+  "hubPlugin": "plugin",
+  "settings": [
+    {
+      "key": "RDP_LOCAL_PORT_BASE",
+      "label": "Local port base",
+      "type": "number",
+      "default": "13389",
+      "description": "Auto-assigned local tunnel ports start here (each host gets a free port at or above this). A host can also pin its own local port."
+    },
+    {
+      "key": "RDP_SCREEN_MODE",
+      "label": "mstsc screen mode",
+      "type": "select",
+      "options": [
+        { "value": "1", "label": "Windowed" },
+        { "value": "2", "label": "Fullscreen" }
+      ],
+      "default": "1",
+      "description": "Screen mode written into the generated .rdp file (Windows mstsc)."
+    },
+    {
+      "key": "RDP_SIZE",
+      "label": "Resolution (WxH)",
+      "type": "text",
+      "default": "",
+      "description": "Optional desktop size for mstsc, e.g. 1600x1000. Blank = mstsc default."
+    }
+  ],
+  "actions": [
+    {
+      "id": "list",
+      "label": "List hosts",
+      "kind": "command",
+      "cmd": "rdp ls"
+    }
+  ],
+  "session": {
+    "autoMatchCwd": false,
+    "autoPinArtifacts": false
+  }
+}

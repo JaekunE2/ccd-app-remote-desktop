@@ -1,0 +1,7 @@
+plugin/settings.json
+data/
+*.rdp
+__pycache__/
+dist/
+node_modules/
+*.bak

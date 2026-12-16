@@ -1,0 +1,33 @@
+{
+  "id": "remote-desktop",
+  "name": "Remote Desktop (SSH)",
+  "description": "One-click remote desktop over SSH: for a registered host the hub opens an `ssh -N -L <localPort>:<rdpHost>:<rdpPort> <sshHost>` tunnel, waits for the local port, and launches mstsc against 127.0.0.1 (Windows). The RDP traffic rides the existing SSH connection, so no UDP and no public relay are needed. SSH config and keys are the hub host's own; this plugin never manages keys and exposes nothing to the internet.",
+  "apiVersion": 1,
+  "server": "server.js",
+  "cli": "cli.js",
+  "scripts": [
+    "ui.js"
+  ],
+  "valueFlags": [
+    "ssh",
+    "label",
+    "rdp-host",
+    "rdp-port",
+    "local-port",
+    "user",
+    "id"
+  ],
+  "help": [
+    "  rdp [ls] | add --ssh <alias|user@host> [--label L] [--rdp-host localhost] [--rdp-port 3389] [--local-port N] [--user U] [--id ID] | rm <id> | connect <id> | disconnect <id> | status   one-click RDP over an SSH tunnel (plugin remote-desktop)"
+  ],
+  "routes": [
+    "GET  /api/plugins/remote-desktop                hosts + live tunnel status + settings",
+    "POST /api/plugins/remote-desktop/add            { sshHost, label?, rdpHost?, rdpPort?, localPort?, rdpUser?, id? }",
+    "POST /api/plugins/remote-desktop/remove         { id }",
+    "POST /api/plugins/remote-desktop/connect        { id }  opens the ssh -N -L tunnel, waits for the port, launches mstsc",
+    "POST /api/plugins/remote-desktop/disconnect     { id }  kills the tunnel"
+  ],
+  "requires": {
+    "ccd": ">=1.0.0"
+  }
+}
