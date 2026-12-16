@@ -184,7 +184,9 @@ module.exports = function remoteDesktopPlugin(api) {
           return true;
         }
         if (req.method !== 'POST') { send(res, 405, { error: 'use POST' }); return true; }
-        const b = body || {};
+        // The hub passes `body` as a lazy reader function body(req); earlier code treated it as a parsed
+        // object, so POST fields never arrived. Support both the hub (function) and a plain object (tests).
+        const b = (typeof body === 'function' ? await body(req) : body) || {};
         if (p === `${R}/add`) { try { const h = store.add(b); send(res, 200, { ok: true, host: h }); } catch (e) { return fail(Object.assign(e, { code: 400 })); } return true; }
         if (p === `${R}/remove`) { const id = clean(b.id, 40); try { disconnect(id); } catch {} store.remove(id); send(res, 200, { ok: true }); return true; }
         if (p === `${R}/connect`) {
